@@ -1,0 +1,16 @@
+# Secrets — never commit
+.env
+
+# Python virtualenv
+.venv/
+__pycache__/
+*.pyc
+
+# Generated inventory output (internal IPs / serials)
+*.csv
+
+# macOS
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json

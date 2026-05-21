@@ -1,0 +1,3 @@
+# pull_auvik_firewalls.py uses only the Python standard library
+# (argparse, base64, csv, json, os, re, ssl, sys, urllib).
+# No third-party packages are required. Add any new dependencies below.
