@@ -8,6 +8,10 @@ __pycache__/
 
 # Generated inventory output (internal IPs / serials)
 *.csv
+*.html
+
+# Local cache for endoflife.date + NVD enrichment
+.cache/
 
 # macOS
 .DS_Store
