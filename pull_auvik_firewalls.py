@@ -300,6 +300,8 @@ table { border-collapse: collapse; width: 100%; font-size: 13px;
 th, td { text-align: left; padding: 0.5rem 0.6rem;
          border-bottom: 1px solid var(--border); vertical-align: top; }
 th { background: #f3f4f6; position: sticky; top: 0; }
+th.chk, td.chk { text-align: center; white-space: nowrap; width: 1%; }
+td.chk input { width: 1.1rem; height: 1.1rem; cursor: pointer; }
 tbody tr:hover { background: var(--soft); }
 .ok   { color: var(--ok); }
 .warn { color: var(--warn); }
@@ -385,6 +387,10 @@ def _render_cve_card(cve, affected_devices, workaround=None):
 
 
 def _render_device_row(row):
+    # stable per-device key for checkbox persistence: prefer serial, fall back
+    # to tenant/device when the serial is blank so the key survives regenerations
+    rkey = _html.escape(row["serial"] or f'{row["tenant"]}/{row["deviceName"]}',
+                        quote=True)
     cves_html = '<span class="muted">—</span>'
     if row["cves"]:
         cves_html = '<span class="cve-list">' + "".join(
@@ -405,6 +411,9 @@ def _render_device_row(row):
         f'{_eol_cell(row["hw_date"], row["hw_days"])}'
         f'{_eol_cell(row["sw_date"], row["sw_days"])}'
         f'<td>{cves_html}</td>'
+        f'<td class="chk"><input type="checkbox" data-key="{rkey}|gen"></td>'
+        f'<td class="chk"><input type="checkbox" data-key="{rkey}|coll"></td>'
+        f'<td class="chk"><input type="checkbox" data-key="{rkey}|analyzed"></td>'
         "</tr>"
     )
 
@@ -424,8 +433,8 @@ def write_html(devices, tenant_name, out_path, *, do_eol=True, do_cve=True,
         tid = (rel.get("tenant", {}).get("data") or {}).get("id", "")
         vendor = a.get("vendorName", "") or "(unknown)"
         vendor_counts[vendor] = vendor_counts.get(vendor, 0) + 1
-        model = a.get("makeModel", "")
-        sw_ver = a.get("softwareVersion", "")
+        model = a.get("makeModel") or ""
+        sw_ver = a.get("softwareVersion") or ""
 
         hw_date = hw_days = sw_date = sw_days = None
         cves = []
@@ -445,10 +454,10 @@ def write_html(devices, tenant_name, out_path, *, do_eol=True, do_cve=True,
         tenant_label = tenant_name.get(tid, tid)
         row = {
             "tenant": tenant_label,
-            "deviceName": a.get("deviceName", ""),
+            "deviceName": a.get("deviceName") or "",
             "vendor": vendor,
             "model": model,
-            "serial": a.get("serialNumber", ""),
+            "serial": a.get("serialNumber") or "",
             "softwareVersion": sw_ver,
             "hw_date": hw_date, "hw_days": hw_days,
             "sw_date": sw_date, "sw_days": sw_days,
@@ -533,6 +542,7 @@ def write_html(devices, tenant_name, out_path, *, do_eol=True, do_cve=True,
   <th>Tenant</th><th>Device</th><th>Vendor</th><th>Model</th>
   <th>Serial</th><th>Software</th><th>HW EoL</th><th>SW EoL</th>
   <th>Critical CVEs</th>
+  <th class="chk">TSF Gen</th><th class="chk">TSF Coll</th><th class="chk">TSF Analyzed</th>
 </tr>
 </thead>
 <tbody>
@@ -542,6 +552,23 @@ def write_html(devices, tenant_name, out_path, *, do_eol=True, do_cve=True,
 
 <h2>Critical CVEs</h2>
 {cards_html}
+
+<script>
+// Persist the TSF checkboxes in localStorage, keyed by device + column, so
+// ticks survive page reloads and report regenerations. Storage key is scoped
+// per report file so different tenants' reports don't collide.
+(function () {{
+  var NS = "tsf:" + location.pathname + ":";
+  document.querySelectorAll('input[type=checkbox][data-key]').forEach(function (box) {{
+    var k = NS + box.dataset.key;
+    if (localStorage.getItem(k) === "1") box.checked = true;
+    box.addEventListener("change", function () {{
+      if (box.checked) localStorage.setItem(k, "1");
+      else localStorage.removeItem(k);
+    }});
+  }});
+}})();
+</script>
 
 </body>
 </html>
